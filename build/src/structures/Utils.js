@@ -1,11 +1,18 @@
-import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, EmbedBuilder, StringSelectMenuBuilder, resolvePartialEmoji, } from "discord.js";
+import {
+    ActionRowBuilder,
+    AttachmentBuilder,
+    ButtonBuilder,
+    EmbedBuilder,
+    StringSelectMenuBuilder,
+    resolvePartialEmoji,
+} from "discord.js";
 import createId from "create-id";
-import { getServerPremiumStatus, getUserPremStatus, getPremTime, getServerPremTime, getServerPrem, getActivator, deleteServerPrem, listfavs, } from "../wrapper/db/premium.js";
-import { getHex, removeHex } from "../wrapper/db/embeds.js";
-import { addDjRole, checkDj, createDjChannel, deleteDjChannel, getDjChannel, getDjRole, getDjSetup, getPlayerMode, playType, removeDjRole, updatePlayType, updatePlayerMode, } from "../wrapper/db/dj.js";
-import { AddGlobalNp, RemoveGlobalNp, addServerNp, globalNpSelection, removeServerNp, resetNp, serverNpSelection, updatePrefix, } from "../wrapper/db/prefix.js";
+import * as premiumDb from "../wrapper/db/premium.js";
+import * as embedDb from "../wrapper/db/embeds.js";
+import * as djDb from "../wrapper/db/dj.js";
+import * as prefixDb from "../wrapper/db/prefix.js";
 import OrasTrack from "../abstract/OrasTrack.js";
-import { addBypassAdmins, addBypassMods, addIgnore, checkBypassAdmins, checkBypassMods, checkIgnore, disable247, disableAutoplay, enable247, enableAutoplay, get247, getAutoplay, listIgnores, removeAdminBypass, removeBypassMods, removeIgnore, resetIgnore, } from "../wrapper/db/settings.js";
+import * as settingsDb from "../wrapper/db/settings.js";
 import prettyMilliseconds from "pretty-ms";
 export default class OrasUtils {
     client;
@@ -24,19 +31,19 @@ export default class OrasUtils {
     premiumEmbed(guildID) {
         if (this.checkServerPrem(guildID) === false &&
             this.checkServerPremStatus(guildID) === false) {
-            removeHex(guildID);
+            embedDb.removeHex(guildID);
             return new EmbedBuilder().setColor(this.client.config.color);
         }
         else {
             try {
-                let hex = getHex(guildID);
+                let hex = embedDb.getHex(guildID);
                 if (hex.HEXCODE === null)
                     return new EmbedBuilder().setColor(this.client.config.color);
                 else
                     return new EmbedBuilder().setColor(hex.HEXCODE ? hex.HEXCODE : this.client.config.color);
             }
             catch (e) {
-                removeHex(guildID);
+                embedDb.removeHex(guildID);
                 return new EmbedBuilder().setColor(this.client.config.color);
             }
         }
@@ -48,49 +55,49 @@ export default class OrasUtils {
         return createId(prefix, suffix, length);
     }
     checkUserPrem(id) {
-        let stat = getUserPremStatus(id);
+        let stat = premiumDb.getUserPremStatus(id);
         if (stat.USER === null)
             return false;
         else
             return true;
     }
     checkServerPremStatus(id) {
-        let stat = getServerPremiumStatus(id);
+        let stat = premiumDb.getServerPremiumStatus(id);
         if (stat.STATUS === 1)
             return true;
         else
             return false;
     }
     checkPremTime(id) {
-        let stat = getPremTime(id);
+        let stat = premiumDb.getPremTime(id);
         if (stat.TIME === 0)
             return 0;
         else
             return stat.TIME;
     }
     checkServerPremTime(id) {
-        let stat = getServerPremTime(id);
+        let stat = premiumDb.getServerPremTime(id);
         if (stat.TIME === null)
             return 0;
         else
             return stat.TIME;
     }
     checkServerPrem(id) {
-        let check = getServerPrem(id);
+        let check = premiumDb.getServerPrem(id);
         if (check.SERVER !== null)
             return true;
         else
             return false;
     }
     checkActivator(id) {
-        let check = getActivator(id);
+        let check = premiumDb.getActivator(id);
         if (check.USER !== null)
             return check.USER;
         else
             return null;
     }
     deleteServerPrem(id) {
-        deleteServerPrem(id);
+        premiumDb.deleteServerPrem(id);
         return true;
     }
     actionRow(components) {
@@ -129,85 +136,85 @@ export default class OrasUtils {
             .setOptions(options);
     }
     getPlayerMode(id) {
-        let get = getPlayerMode(id);
+        let get = djDb.getPlayerMode(id);
         return get.MODE;
     }
     updatePlayerMode(id, mode) {
-        updatePlayerMode(id, mode);
+        djDb.updatePlayerMode(id, mode);
         return true;
     }
     checkDjSetup(id) {
-        let get = checkDj(id);
+        let get = djDb.checkDj(id);
         if (get === true)
             return true;
         else
             return false;
     }
     djSetupChannel(id) {
-        let get = getDjChannel(id);
+        let get = djDb.getDjChannel(id);
         return get.CHANNEL;
     }
     addGlobalNp(id, res) {
-        AddGlobalNp(id, res);
+        prefixDb.AddGlobalNp(id, res);
         return true;
     }
     removeGlobalNp(id) {
-        RemoveGlobalNp(id);
+        prefixDb.RemoveGlobalNp(id);
         return true;
     }
     checkGlobalNp(id) {
-        if (globalNpSelection(id) === true)
+        if (prefixDb.globalNpSelection(id) === true)
             return true;
         else
             return false;
     }
     checkGuildNp(guildId, user) {
-        let check = serverNpSelection(user, guildId);
+        let check = prefixDb.serverNpSelection(user, guildId);
         if (check === true)
             return true;
         else
             return false;
     }
     addGuildNp(guild, user, reason) {
-        addServerNp(user, guild, reason);
+        prefixDb.addServerNp(user, guild, reason);
         return true;
     }
     removeGuildNp(user, guild) {
-        removeServerNp(user, guild);
+        prefixDb.removeServerNp(user, guild);
         return true;
     }
     createDj(guildId, channelId, messageId) {
-        createDjChannel(guildId, channelId, messageId);
+        djDb.createDjChannel(guildId, channelId, messageId);
         return true;
     }
     deleteDj(guildId) {
-        deleteDjChannel(guildId);
+        djDb.deleteDjChannel(guildId);
         return true;
     }
     getDj(guildId) {
-        let get = getDjSetup(guildId);
+        let get = djDb.getDjSetup(guildId);
         if (get.CHANNEL !== null && get.MESSAGE !== null)
             return get;
         else
             return null;
     }
     getdjrole(guildId) {
-        let get = getDjRole(guildId);
+        let get = djDb.getDjRole(guildId);
         if (get.ROLE !== null)
             return get.ROLE;
         else
             return null;
     }
     addDjRole(guild, role) {
-        addDjRole(guild, role);
+        djDb.addDjRole(guild, role);
         return true;
     }
     deleteDjRole(guild) {
-        removeDjRole(guild);
+        djDb.removeDjRole(guild);
         return true;
     }
     getPlay(guild) {
-        let get = playType(guild);
+        let get = djDb.playType(guild);
         if (get.TYPE === null) {
             this.updatePlay(guild, "buttons");
             return null;
@@ -216,7 +223,7 @@ export default class OrasUtils {
             return get.TYPE;
     }
     updatePlay(guild, type) {
-        updatePlayType(guild, type);
+        djDb.updatePlayType(guild, type);
         return;
     }
     checkUrl(x) {
@@ -232,55 +239,55 @@ export default class OrasUtils {
         return new OrasTrack(tr);
     }
     resetNoPrefix() {
-        return resetNp();
+        return prefixDb.resetNp();
     }
     findFavs(user, track) {
-        let list = listfavs(user);
+        let list = premiumDb.listfavs(user);
         if (list.includes(track.info.title))
             return true;
         else
             return false;
     }
     getAutoPlay(guild) {
-        if (getAutoplay(guild).SETTING === 1)
+        if (settingsDb.getAutoplay(guild).SETTING === 1)
             return true;
         else
             return false;
     }
     updateAutoPlay(guild) {
-        if (getAutoplay(guild).SETTING === 1) {
-            disableAutoplay(guild);
+        if (settingsDb.getAutoplay(guild).SETTING === 1) {
+            settingsDb.disableAutoplay(guild);
             return false;
         }
         else {
-            enableAutoplay(guild);
+            settingsDb.enableAutoplay(guild);
             return true;
         }
     }
     get247(guild) {
-        let get = get247(guild);
+        let get = settingsDb.get247(guild);
         if (get.SETTING === 1)
             return true;
         else
             return false;
     }
     disable247(guild) {
-        disable247(guild);
+        settingsDb.disable247(guild);
         return true;
     }
     updatePrefix(guild, prefix) {
-        updatePrefix(guild, prefix);
+        prefixDb.updatePrefix(guild, prefix);
         return true;
     }
     enable247(guild, voiceId, textId) {
-        enable247(guild, voiceId, textId);
+        settingsDb.enable247(guild, voiceId, textId);
         return true;
     }
     humanize(duration) {
         return prettyMilliseconds(duration, { colonNotation: true });
     }
     removeServerNp(user, guild) {
-        removeServerNp(user, guild);
+        prefixDb.removeServerNp(user, guild);
         return true;
     }
     attachment(attach) {
@@ -289,53 +296,53 @@ export default class OrasUtils {
             .setName(`Kronix.png`);
     }
     checkIgnore(guild, channel) {
-        let check = checkIgnore(channel, guild);
+        let check = settingsDb.checkIgnore(channel, guild);
         if (check === true)
             return true;
         else
             return false;
     }
     addIgnore(guild, channel) {
-        addIgnore(channel, guild);
+        settingsDb.addIgnore(channel, guild);
         return;
     }
     removeIgnore(guild, channel) {
-        removeIgnore(channel, guild);
+        settingsDb.removeIgnore(channel, guild);
         return;
     }
     getIgnoreList(guild) {
-        return listIgnores(guild);
+        return settingsDb.listIgnores(guild);
     }
     checkBypassAdmins(guild) {
-        let check = checkBypassAdmins(guild);
+        let check = settingsDb.checkBypassAdmins(guild);
         if (check.BYPASS_ADMINS === 1)
             return true;
         return false;
     }
     checkBypassMods(guild) {
-        let check = checkBypassMods(guild);
+        let check = settingsDb.checkBypassMods(guild);
         if (check.BYPASS_MODS === 1)
             return true;
         return false;
     }
     addBypassAdmins(guild) {
-        addBypassAdmins(guild);
+        settingsDb.addBypassAdmins(guild);
         return;
     }
     removeBypassAdmins(guild) {
-        removeAdminBypass(guild);
+        settingsDb.removeAdminBypass(guild);
         return;
     }
     addBypassMods(guild) {
-        addBypassMods(guild);
+        settingsDb.addBypassMods(guild);
         return;
     }
     removeBypassMods(guild) {
-        removeBypassMods(guild);
+        settingsDb.removeBypassMods(guild);
         return;
     }
     resetIgnore(guild) {
-        resetIgnore(guild);
+        settingsDb.resetIgnore(guild);
         return;
     }
 }
